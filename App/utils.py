@@ -7,6 +7,10 @@ class DescriptionNotConfigured(RuntimeError):
     """Raised when product generation has no configured provider key."""
 
 
+class DescriptionUnavailable(RuntimeError):
+    """Raised when the provider returns no usable description."""
+
+
 def generate_description(input):
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
     if not api_key:
@@ -21,4 +25,7 @@ def generate_description(input):
             model="gpt-3.5-turbo",
             messages=messages
         )
-        return completion.choices[0].message.content
+        content = completion.choices[0].message.content if completion.choices else None
+        if not isinstance(content, str) or not content.strip():
+            raise DescriptionUnavailable("Description provider returned no usable text.")
+        return content

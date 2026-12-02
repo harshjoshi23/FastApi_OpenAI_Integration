@@ -5,9 +5,9 @@ import openai
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field, StringConstraints
 if __package__:
-    from .utils import DescriptionNotConfigured, generate_description
+    from .utils import DescriptionNotConfigured, DescriptionUnavailable, generate_description
 else:
-    from utils import DescriptionNotConfigured, generate_description
+    from utils import DescriptionNotConfigured, DescriptionUnavailable, generate_description
 
 app = FastAPI()
 
@@ -50,6 +50,8 @@ def generate_product_description(product: Product):
         description = generate_description(f"Product name: {product.name}, Notes: {product.notes}")
     except DescriptionNotConfigured as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
+    except DescriptionUnavailable as error:
+        raise HTTPException(status_code=502, detail=str(error)) from error
     except openai.APITimeoutError as error:
         raise HTTPException(status_code=504, detail="Description provider timed out.") from error
     except (openai.APIConnectionError, openai.RateLimitError,
