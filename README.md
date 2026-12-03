@@ -55,3 +55,28 @@ whitespace. Notes may be empty and accept up to 4,000 characters after trimming.
 Invalid input returns HTTP 422 before the generation provider is called; limits
 also appear in `/openapi.json`. These field limits bound prompt input size,
 but are not a replacement for request-body limits or caller rate limiting.
+
+### Catalog draft workflow
+
+Send a product to `POST /catalog/draft` through the interactive `/docs`
+or with:
+
+```sh
+curl -fsS http://localhost:8080/catalog/draft \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Notebook","notes":"Blue cover, 80 lined pages"}'
+```
+
+The service drafts copy and asks the model to review it against the supplied
+facts. Only an explicit PASS returns `ready_for_human_review`. Other verdicts
+return `needs_revision`. The review is advisory and the service never publishes
+copy. Each request makes at most two model calls with output token limits.
+The regression suite exercises both outcomes and provider failure offline.
+
+Build with `docker build -t catalog-workflow .` and start it locally with
+`docker run --rm -p 8080:8080 -e OPENAI_API_KEY catalog-workflow`.
+Supply the key through your environment. The container runs as a non-root
+user, listens on `PORT` (default 8080), and serves `GET /ok` for liveness.
+For a hosted demo, use Cloud Run with IAM authentication, inject the
+provider key via Secret Manager, and cap instances and concurrency before
+enabling generation. Keep the service private while testing.
