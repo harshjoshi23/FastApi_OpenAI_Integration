@@ -1,6 +1,7 @@
 import openai
 from dotenv import load_dotenv
 import os
+import httpx
 
 load_dotenv()  # load env variables
 class DescriptionNotConfigured(RuntimeError):
@@ -16,6 +17,29 @@ def generate_description(input):
 
 
 def complete_text(instructions: str, payload: str, *, instruction_role: str = "system", max_tokens: int | None = None) -> str:
+    local_model = os.getenv("CATALOG_LOCAL_MODEL", "").strip()
+    if local_model:
+        try:
+            response = httpx.post(
+                "http://127.0.0.1:11434/api/chat",
+                json={
+                    "model": local_model, "stream": False, "think": False,
+                    "messages": [
+                        {"role": instruction_role, "content": instructions},
+                        {"role": "user", "content": payload},
+                    ],
+                    "options": {"num_predict": max_tokens or 300},
+                },
+                timeout=60.0,
+            )
+            response.raise_for_status()
+            content = response.json()["message"]["content"]
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
+            raise DescriptionUnavailable("Local description provider failed.") from error
+        if not isinstance(content, str) or not content.strip():
+            raise DescriptionUnavailable("Description provider returned no usable text.")
+        return content
+
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
     if not api_key:
         raise DescriptionNotConfigured("Product description generation is not configured.")

@@ -80,3 +80,16 @@ user, listens on `PORT` (default 8080), and serves `GET /ok` for liveness.
 For a hosted demo, use Cloud Run with IAM authentication, inject the
 provider key via Secret Manager, and cap instances and concurrency before
 enabling generation. Keep the service private while testing.
+
+### Run the catalog demo with a local model
+
+Start Ollama on loopback with cloud access disabled and use an already installed
+model. In a separate terminal, install the app requirements and run:
+
+```sh
+CATALOG_LOCAL_MODEL=nemotron-3-nano:4b uvicorn App.main:app --host 127.0.0.1 --port 8080
+```
+
+Open `/docs` and try `POST /catalog/draft`. This setting sends description
+requests to the local Ollama API. It does not require an OpenAI key. Use a
+model that supports non-thinking chat for the short review response.
