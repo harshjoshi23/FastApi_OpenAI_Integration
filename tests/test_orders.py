@@ -1,28 +1,19 @@
 """Order validation without provider credentials or network calls."""
 
-import importlib.util
-from pathlib import Path
 import sys
-import types
 import unittest
-from unittest.mock import patch
+from pathlib import Path
 
 from fastapi.testclient import TestClient
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from App.main import app
 
 
 class OrderValidationTest(unittest.TestCase):
     def setUp(self):
-        provider = types.ModuleType("utils")
-        provider.generate_description = lambda prompt: "test description"
-        provider.DescriptionNotConfigured = type("DescriptionNotConfigured", (RuntimeError,), {})
-        provider.DescriptionUnavailable = type("DescriptionUnavailable", (RuntimeError,), {})
-        spec = importlib.util.spec_from_file_location(
-            "order_api", Path(__file__).resolve().parents[1] / "App" / "main.py"
-        )
-        module = importlib.util.module_from_spec(spec)
-        with patch.dict(sys.modules, {"utils": provider}):
-            spec.loader.exec_module(module)
-        self.client = TestClient(module.app)
+        self.client = TestClient(app)
 
     def test_both_order_routes_reject_nonpositive_quantities(self):
         for units in (0, -1):

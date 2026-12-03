@@ -12,18 +12,22 @@ class DescriptionUnavailable(RuntimeError):
 
 
 def generate_description(input):
+    return complete_text("As a Product Description Generator, Generate multi paragraph rich text product description with emojis from the information provided to you' \n", input, instruction_role="user")
+
+
+def complete_text(instructions: str, payload: str, *, instruction_role: str = "system", max_tokens: int | None = None) -> str:
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
     if not api_key:
         raise DescriptionNotConfigured("Product description generation is not configured.")
     messages = [
-        {"role": "user",
-         "content": """As a Product Description Generator, Generate multi paragraph rich text product description with emojis from the information provided to you' \n"""},
+        {"role": instruction_role, "content": instructions},
+        {"role": "user", "content": payload},
     ]
-    messages.append({"role": "user", "content": f"{input}"})
     with openai.OpenAI(api_key=api_key, timeout=20.0, max_retries=0) as client:
         completion = client.chat.completions.create(
             model="gpt-3.5-turbo",
-            messages=messages
+            messages=messages,
+            **({"max_tokens": max_tokens} if max_tokens is not None else {}),
         )
         content = completion.choices[0].message.content if completion.choices else None
         if not isinstance(content, str) or not content.strip():

@@ -5,8 +5,10 @@ import openai
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field, StringConstraints
 if __package__:
+    from .catalog import CatalogResult, catalog_workflow
     from .utils import DescriptionNotConfigured, DescriptionUnavailable, generate_description
 else:
+    from catalog import CatalogResult, catalog_workflow
     from utils import DescriptionNotConfigured, DescriptionUnavailable, generate_description
 
 app = FastAPI()
@@ -46,8 +48,20 @@ async def place_order_pydantic(order: Order):
 # POST endpoint for product description with OpenAI
 @app.post("/product_description")
 def generate_product_description(product: Product):
+    description = run_with_provider_errors(
+        generate_description, f"Product name: {product.name}, Notes: {product.notes}"
+    )
+    return {"product_description": description}
+
+
+@app.post("/catalog/draft", response_model=CatalogResult)
+def draft_catalog_entry(product: Product):
+    return run_with_provider_errors(catalog_workflow, product.name, product.notes)
+
+
+def run_with_provider_errors(operation, *args):
     try:
-        description = generate_description(f"Product name: {product.name}, Notes: {product.notes}")
+        return operation(*args)
     except DescriptionNotConfigured as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
     except DescriptionUnavailable as error:
@@ -59,4 +73,3 @@ def generate_product_description(product: Product):
         raise HTTPException(status_code=503, detail="Description provider is unavailable.") from error
     except openai.APIStatusError as error:
         raise HTTPException(status_code=502, detail="Description provider rejected the request.") from error
-    return {"product_description": description}
