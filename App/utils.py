@@ -31,6 +31,7 @@ def complete_text(instructions: str, payload: str, *, instruction_role: str = "s
                     "options": {"num_predict": max_tokens or 300},
                 },
                 timeout=60.0,
+                trust_env=False,
             )
             response.raise_for_status()
             content = response.json()["message"]["content"]
