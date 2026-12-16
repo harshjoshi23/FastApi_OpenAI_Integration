@@ -20,6 +20,7 @@ def test_catalog_runs_both_steps_on_loopback(monkeypatch):
     assert post.call_count == 2
     for call in post.call_args_list:
         assert call.args == ("http://127.0.0.1:11434/api/chat",)
+        assert call.kwargs["trust_env"] is False
         assert call.kwargs["json"]["model"] == "fixture-model"
         assert call.kwargs["json"]["think"] is False
     cloud.assert_not_called()
