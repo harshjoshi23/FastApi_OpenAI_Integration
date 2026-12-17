@@ -12,6 +12,10 @@ class DescriptionUnavailable(RuntimeError):
     """Raised when the provider returns no usable description."""
 
 
+class DescriptionTimeout(TimeoutError):
+    """Raised when the local provider times out."""
+
+
 def generate_description(input):
     return complete_text("As a Product Description Generator, Generate multi paragraph rich text product description with emojis from the information provided to you' \n", input, instruction_role="user")
 
@@ -35,6 +39,8 @@ def complete_text(instructions: str, payload: str, *, instruction_role: str = "s
             )
             response.raise_for_status()
             content = response.json()["message"]["content"]
+        except httpx.TimeoutException as error:
+            raise DescriptionTimeout from error
         except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
             raise DescriptionUnavailable("Local description provider failed.") from error
         if not isinstance(content, str) or not content.strip():
