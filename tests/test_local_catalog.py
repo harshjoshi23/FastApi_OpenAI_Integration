@@ -32,3 +32,11 @@ def test_local_provider_timeout_returns_gateway_timeout(monkeypatch):
         response = TestClient(app).post("/catalog/draft", json={"name": "Notebook", "notes": "Blue"})
     assert response.status_code == 504
     assert response.json() == {"detail": "Description provider timed out."}
+
+
+def test_stopped_local_provider_returns_service_unavailable(monkeypatch):
+    monkeypatch.setenv("CATALOG_LOCAL_MODEL", "fixture-model")
+    with patch("App.utils.httpx.post", side_effect=httpx.ConnectError("fixture connection refused")):
+        response = TestClient(app).post("/catalog/draft", json={"name": "Notebook", "notes": "Blue"})
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Description provider is unavailable."}
