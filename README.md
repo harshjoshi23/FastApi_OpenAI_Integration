@@ -1,32 +1,31 @@
 # FastApi_OpenAI_Integration
 
-A FastAPI application integrated with OpenAI's ChatGPT to generate product descriptions.
-
-
-## Overview
-This project builds a RESTful API using FastAPI and integrates it with OpenAI's ChatGPT to generate rich product descriptions with emojis. It includes endpoints for basic API testing and product description generation.
-
-
-## Features
-- **Setting Up FastAPI Server**: Created a FastAPI application with endpoints `/ok`, `/hello`, `/orders`, `/orders_pydantic`, and `/product_description`.
-- **OpenAI Integration**: Integrated OpenAI's ChatGPT to generate product descriptions, though currently using a mock response due to a quota limit.
-- **Testing**: Implemented a `test.py` script to test all endpoints, with error handling for robustness.
-- **Results**:
-  - Basic endpoints (`/ok`, `/hello`, `/orders`, `/orders_pydantic`) work successfully, returning `200 OK` responses.
-  - The `/product_description` endpoint is functional with a mock response, pending resolution of the OpenAI quota limit.
+FastAPI service for generating product descriptions and drafting catalog entries
+for human review. Catalog generation works with OpenAI or a local Ollama model.
 
 ## Setup
-1. **Clone the Repository**:
-   ```bash
-   git clone https://github.com/harshjoshi23/FastApi_OpenAI_Integration.git
-   cd FastApi_OpenAI_Integration
+
+From a fresh checkout, create an environment and start the API:
+
+```sh
+git clone https://github.com/harshjoshi23/FastApi_OpenAI_Integration.git
+cd FastApi_OpenAI_Integration
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r App/requirements.txt
+python -m uvicorn App.main:app --host 127.0.0.1 --port 8080
+```
+
+Open `http://127.0.0.1:8080/docs` to explore the API, or check startup with
+`curl -fsS http://127.0.0.1:8080/ok`.
+
 ## Provider configuration
 
 The API starts without an OpenAI key. Health checks, API documentation and order
-routes remain available. Product generation returns HTTP 503 until
-`OPENAI_API_KEY` is set in the deployment environment or local `.env` file.
-The provider client is created only for a generation request and closed after
-that request. From the repository root, run `uvicorn App.main:app`.
+routes remain available. For OpenAI generation, set `OPENAI_API_KEY` in the
+deployment environment or local `.env` file. Alternatively, configure Ollama
+using the local demo below. Generation returns HTTP 503 when neither provider
+is configured.
 
 ### Provider failure responses
 
